@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: expense-db
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: secretpass
+      POSTGRES_DB: expenses_db
+    volumes:
+      - expense_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d expenses_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    image: expense-nest:${APP_VERSION:-3.0}
+    container_name: expense-api
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://admin:secretpass@db:5432/expenses_db
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: expense-web:${APP_VERSION:-3.0}
+    container_name: expense-frontend
+    ports:
+      - "3001:3000"
+    depends_on:
+      - api
+
+volumes:
+  expense_pgdata:
